@@ -4,7 +4,7 @@ const { SITE, NAV, CHAPTERS, NOTES, QUESTIONS, EXAMS, FORMULAS, RESOURCES, STUDY
 import { Store, streakDays } from './store.js';
 import { icon, esc, toast, copyText, downloadText, ring, emptyState, fmtDate } from './ui.js';
 import { PALETTES, PALETTE_MAP, DEFAULT_PALETTE } from './themes.js';
-import { MATERIALS, MATERIAL_META } from './materials.js';
+import { MATERIALS, MATERIAL_META } from './materials.js?v=20261222-1';
 
 const CONCEPT_NOTES = NOTES.filter((n) => n.kind !== 'exercise');
 const noteMap = new Map(NOTES.map((n) => [n.id, n]));
