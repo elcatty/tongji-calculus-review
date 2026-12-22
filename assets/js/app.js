@@ -4,6 +4,7 @@ const { SITE, NAV, CHAPTERS, NOTES, QUESTIONS, EXAMS, FORMULAS, RESOURCES, STUDY
 import { Store, streakDays } from './store.js';
 import { icon, esc, toast, copyText, downloadText, ring, emptyState, fmtDate } from './ui.js';
 import { PALETTES, PALETTE_MAP, DEFAULT_PALETTE } from './themes.js';
+import { MATERIALS, MATERIAL_META } from './materials.js';
 
 const CONCEPT_NOTES = NOTES.filter((n) => n.kind !== 'exercise');
 const noteMap = new Map(NOTES.map((n) => [n.id, n]));
@@ -21,6 +22,9 @@ const NAV_ALL = (() => {
     if (!learn.items.some((it) => it.id === 'graph')) {
       learn.items.push({ id: 'graph', path: 'graph', label: '知识图谱', icon: 'link', desc: '笔记之间的链接网络' });
     }
+    if (!learn.items.some((it) => it.id === 'materials')) {
+      learn.items.push({ id: 'materials', path: 'materials', label: '智学盟资料', icon: 'library', desc: '106 份课件与习题' });
+    }
   }
   return nav;
 })();
@@ -29,6 +33,7 @@ const ui = {
   quizChapter: '全部', quizType: '全部', quizStatus: '全部', quizQuery: '',
   resType: '全部', resQuery: '',
   formulaQuery: '',
+  matType: '全部', matChapter: '全部', matQuery: '',
   exam: null,
 };
 
@@ -652,6 +657,48 @@ function renderGraph(ctx) {
   <div class="card graph-card"><div class="graph-legend">${chapters.map((c, i) => `<span><i style="background:${colors[i % colors.length]}"></i>${esc(c.title)}</span>`).join('')}</div><svg class="graph-svg" viewBox="0 0 1000 700" role="img" aria-label="知识图谱">${edgeSvg}${hubSvg}${nodeSvg}</svg><p class="small muted" style="text-align:center;">共 ${notes.length} 个知识节点 · ${edges.filter((e) => e.kind === 'link').length} 条笔记引用 · 鼠标悬停节点可看标题</p></div>`;
 }
 
+/* ── 智学盟班级资料 ───────────────────────────────────────────────────── */
+function fmtBytes(n) {
+  const v = Number(n) || 0;
+  if (v >= 1024 * 1024) return `${(v / 1024 / 1024).toFixed(1)} MB`;
+  if (v >= 1024) return `${Math.round(v / 1024)} KB`;
+  return `${v} B`;
+}
+function renderMaterials() {
+  const types = ['全部', '课件', '习题'];
+  const chapters = ['全部', ...new Set(MATERIALS.map((m) => m.chapter))];
+  const kw = ui.matQuery.trim().toLowerCase();
+  const list = MATERIALS.filter((m) => {
+    if (ui.matType !== '全部' && m.type !== ui.matType) return false;
+    if (ui.matChapter !== '全部' && m.chapter !== ui.matChapter) return false;
+    if (kw) {
+      const hay = `${m.title} ${m.desc} ${m.type} ${m.chapter} ${m.createBy}`.toLowerCase();
+      if (!kw.split(/\s+/).every((w) => hay.includes(w))) return false;
+    }
+    return true;
+  });
+  const groups = [...new Set(list.map((m) => m.chapter))];
+  const totalBytes = MATERIALS.reduce((a, m) => a + (m.bytes || 0), 0);
+  return `
+  ${pageHead('ZHIXUEMENG MATERIALS', '智学盟 · 高数 B 班级资料', `已从智学盟高数 B（${esc(MATERIAL_META.courseCode)}）班级资料下载并保存到本站：${MATERIALS.length} 份文件，含 ${MATERIALS.filter((m) => m.type === '课件').length} 份课件与 ${MATERIALS.filter((m) => m.type === '习题').length} 份习题/试卷，共 ${fmtBytes(totalBytes)}。`, `<a class="btn btn--soft btn--sm" href="https://h5.zhixuemeng.com/#/pages/class/banji_bjzl?courseCode=${esc(MATERIAL_META.courseCode)}" target="_blank" rel="noopener">${icon('external', 14)} 原班级资料页</a>`)}
+  <div class="callout" style="margin-bottom:18px;">${icon('info', 17)}<div><strong>说明：</strong>资料按“课件 / 习题”分类，并按章节分组。点击标题或“下载 PDF”即可打开；所有 PDF 已保存到本站 <code>assets/materials/zxm/</code>，不依赖智学盟登录。</div></div>
+  <div class="res-toolbar">
+    <div class="res-search">${icon('search', 17)}<input class="input" id="matSearch" type="search" placeholder="搜索课件、习题、章节，例如：定积分、泰勒、测验卷…" value="${esc(ui.matQuery)}" autocomplete="off"></div>
+    <div class="res-filter-row"><span class="res-filter-label">类型</span><div class="res-chips">${types.map((t) => `<button type="button" class="filter-chip ${ui.matType === t ? 'is-active' : ''}" data-mat-type="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>
+    <div class="res-filter-row"><span class="res-filter-label">章节</span><div class="res-chips">${chapters.map((c) => `<button type="button" class="filter-chip ${ui.matChapter === c ? 'is-active' : ''}" data-mat-chapter="${esc(c)}">${esc(c)}</button>`).join('')}</div></div>
+    <div class="res-meta-row"><span class="res-count"><strong>${list.length}</strong> / ${MATERIALS.length} 份资料 · 已筛选</span><div class="btn-row"><button class="btn btn--ghost btn--sm" type="button" data-mat-reset>${icon('refresh', 13)} 重置筛选</button></div></div>
+  </div>
+  ${list.length ? groups.map((g) => {
+    const items = list.filter((m) => m.chapter === g);
+    return `<section class="section"><div class="section-head"><div class="section-head__left"><div class="section-head__kicker">${esc(g)}</div><h2>${esc(g)}</h2></div><span class="small muted">${items.length} 份</span></div><div class="grid grid--2">${items.map((m) => `<article class="res-card">
+      <div class="res-card__top"><div class="res-card__badges"><span class="badge badge--soft">${esc(m.type)}</span><span class="badge badge--soft">${esc(m.chapter)}</span></div></div>
+      <h3><a href="${encodeURI(m.file)}" target="_blank" rel="noopener">${esc(m.title)}</a></h3>
+      <p class="res-card__why">${esc(m.desc || (m.type === '课件' ? '课堂课件 PDF' : '习题 / 试卷 PDF'))}</p>
+      <div class="res-card__foot"><a class="res-card__link" href="${encodeURI(m.file)}" target="_blank" rel="noopener">下载 PDF ${icon('arrowUpRight', 14)}</a><span class="small muted">${fmtBytes(m.bytes)}</span></div>
+    </article>`).join('')}</div></section>`;
+  }).join('') : emptyState('没有匹配的资料', '试试减少筛选条件或清空搜索词。', 'search')}`;
+}
+
 /* ── 页面注册 ─────────────────────────────────────────────────────────── */
 const PAGES = {
   home: { title: '总览', render: renderHome },
@@ -661,6 +708,7 @@ const PAGES = {
   quiz: { title: '题库', render: renderQuiz },
   exams: { title: '总复习与模拟卷', render: renderExams },
   formula: { title: '公式速查', render: renderFormula },
+  materials: { title: '智学盟资料', render: renderMaterials },
   resources: { title: '免费资源', render: renderResources },
   workspace: { title: '我的复习档案', render: renderWorkspace },
 };
@@ -754,6 +802,7 @@ function buildSearchIndex() {
   EXAMS.forEach((e) => items.push({ group: '模拟卷', title: e.title, sub: e.subtitle || '', type: '试卷', href: `#/exams/${e.id}`, icon: 'file', keys: `${e.title} ${e.subtitle || ''} ${e.coverage || ''}` }));
   FORMULAS.forEach((g) => g.items.forEach((it) => items.push({ group: '公式', title: it.name, sub: g.group, type: '公式', href: `#/formula?q=${encodeURIComponent(it.name)}`, icon: 'zap', keys: `${it.name} ${it.formula} ${it.note || ''} ${g.group}` })));
   RESOURCES.forEach((r) => items.push({ group: '资源', title: r.title, sub: `${r.source || ''} · ${r.why || ''}`, type: '资源', href: r.url, icon: 'library', external: true, keys: `${r.title} ${r.source || ''} ${r.why || ''} ${r.how || ''}` }));
+  MATERIALS.forEach((m) => items.push({ group: '智学盟资料', title: m.title, sub: `${m.chapter} · ${m.type} · ${m.desc || ''}`, type: m.type, href: encodeURI(m.file), icon: 'file', external: true, keys: `${m.title} ${m.chapter} ${m.type} ${m.desc || ''} ${m.createBy || ''}` }));
   return items;
 }
 function openSearch() { searchModal.classList.add('is-open'); searchInput.value = ''; renderSearch(''); setTimeout(() => searchInput.focus(), 30); }
@@ -830,6 +879,11 @@ appEl.addEventListener('click', (e) => {
   if (e.target.closest('[data-quiz-reset]')) { ui.quizChapter = '全部'; ui.quizType = '全部'; ui.quizStatus = '全部'; ui.quizQuery = ''; if (location.hash.includes('?')) history.replaceState(null, '', '#/quiz'); renderRoute(); return; }
   const rt = e.target.closest('[data-res-type]');
   if (rt) { ui.resType = rt.dataset.resType; renderRoute(); return; }
+  const mt = e.target.closest('[data-mat-type]');
+  if (mt) { ui.matType = mt.dataset.matType; renderRoute(); return; }
+  const mc = e.target.closest('[data-mat-chapter]');
+  if (mc) { ui.matChapter = mc.dataset.matChapter; renderRoute(); return; }
+  if (e.target.closest('[data-mat-reset]')) { ui.matType = '全部'; ui.matChapter = '全部'; ui.matQuery = ''; renderRoute(); return; }
   const cf = e.target.closest('[data-copy-formula]');
   if (cf) { copyText(cf.dataset.copyFormula, '已复制公式 LaTeX'); return; }
   if (e.target.closest('[data-exam-start]')) { if (ui.exam) { ui.exam.started = true; ui.exam.submitted = false; ui.exam.remaining = (examMap.get(ui.exam.id)?.duration || 60) * 60; startExamTimer(); renderRoute(); } return; }
@@ -846,12 +900,13 @@ appEl.addEventListener('click', (e) => {
 });
 appEl.addEventListener('input', (e) => {
   const id = e.target.id;
-  if (!['quizSearch', 'formulaSearch', 'resSearch'].includes(id)) return;
+  if (!['quizSearch', 'formulaSearch', 'resSearch', 'matSearch'].includes(id)) return;
   const val = e.target.value;
   const y = window.scrollY;
   if (id === 'quizSearch') ui.quizQuery = val;
   if (id === 'formulaSearch') ui.formulaQuery = val;
   if (id === 'resSearch') ui.resQuery = val;
+  if (id === 'matSearch') ui.matQuery = val;
   renderRoute();
   window.scrollTo(0, y);
   const el = document.getElementById(id);
