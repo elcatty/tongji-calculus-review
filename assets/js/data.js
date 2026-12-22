@@ -2747,6 +2747,66 @@ export const RESOURCES = [
       "PDF",
       "期中"
     ]
+  },
+  {
+    "id": "cal-r11",
+    "title": "同济《高等数学》第七版 上册（PDF）",
+    "source": "GitHub 开源重建",
+    "type": "教材",
+    "url": "assets/materials/tongji-calculus-7e-upper.pdf",
+    "why": "同济高数第七版上册的 LaTeX 重建版，含函数与极限、导数、积分、微分方程等。",
+    "how": "配合本站第 1–7 章笔记使用；教材例题先自己做。",
+    "free": true,
+    "tags": [
+      "教材",
+      "PDF",
+      "上册"
+    ]
+  },
+  {
+    "id": "cal-r12",
+    "title": "同济《高等数学》第七版 下册（PDF）",
+    "source": "GitHub 开源重建",
+    "type": "教材",
+    "url": "assets/materials/tongji-calculus-7e-lower.pdf",
+    "why": "同济高数第七版下册的 LaTeX 重建版，含空间解析几何、多元微分、重积分、线面积分与级数。",
+    "how": "配合本站第 8–12 章笔记使用。",
+    "free": true,
+    "tags": [
+      "教材",
+      "PDF",
+      "下册"
+    ]
+  },
+  {
+    "id": "cal-r13",
+    "title": "同济高数第七版 做题本（上册，PDF）",
+    "source": "GitHub 开源重建",
+    "type": "习题",
+    "url": "assets/materials/workbook-tongji-calculus-7e-upper.pdf",
+    "why": "只保留题干、便于反复练习的做题本，适合打印。",
+    "how": "先做题，再用本站题库或教材答案核对。",
+    "free": true,
+    "tags": [
+      "做题本",
+      "PDF",
+      "上册"
+    ]
+  },
+  {
+    "id": "cal-r14",
+    "title": "同济高数第七版 做题本（下册，PDF）",
+    "source": "GitHub 开源重建",
+    "type": "习题",
+    "url": "assets/materials/workbook-tongji-calculus-7e-lower.pdf",
+    "why": "下册做题本，覆盖多元微分、重积分、线面积分与级数。",
+    "how": "配合下册章节使用。",
+    "free": true,
+    "tags": [
+      "做题本",
+      "PDF",
+      "下册"
+    ]
   }
 ];
 export const STUDY_TIPS = [
